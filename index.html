@@ -1,0 +1,2361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ReliefGrid — Tactical Disaster Relief Operations</title>
+  <!-- Google Fonts for Tactical Styling -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Orbitron:wght@400;500;700;900&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+  
+  <style>
+    /* ----------------------------------------------------
+       1. CSS CUSTOM PROPERTIES & THEME SYSTEM
+       ---------------------------------------------------- */
+    :root {
+      --bg-ops-darker: #070a13;
+      --bg-ops-dark: #0f172a;
+      --bg-ops-card: #1e293b;
+      --bg-ops-border: #334155;
+      --bg-ops-header: #111b2d;
+      
+      --accent-orange: #f97316;
+      --accent-orange-glow: rgba(249, 115, 22, 0.4);
+      --accent-cyan: #06b6d4;
+      --accent-cyan-glow: rgba(6, 182, 212, 0.3);
+      
+      --status-critical: #ef4444;
+      --status-critical-glow: rgba(239, 68, 68, 0.45);
+      --status-partial: #eab308;
+      --status-partial-glow: rgba(234, 179, 8, 0.45);
+      --status-covered: #22c55e;
+      --status-covered-glow: rgba(34, 197, 94, 0.45);
+      
+      --text-glow-orange: 0 0 10px rgba(249, 115, 22, 0.6);
+      --text-glow-cyan: 0 0 10px rgba(6, 182, 212, 0.6);
+      
+      --text-primary: #f8fafc;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      
+      --font-title: 'Orbitron', sans-serif;
+      --font-body: 'Inter', sans-serif;
+      --font-mono: 'Share Tech Mono', monospace;
+    }
+
+    /* ----------------------------------------------------
+       2. GLOBAL RESET & CORE LAYOUT
+       ---------------------------------------------------- */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg-ops-darker);
+      color: var(--text-primary);
+      font-family: var(--font-body);
+      overflow-x: hidden;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      /* Grid background to look like tactical ops panel */
+      background-image: 
+        linear-gradient(rgba(30, 41, 59, 0.15) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(30, 41, 59, 0.15) 1px, transparent 1px);
+      background-size: 30px 30px;
+    }
+
+    /* CRT Scanline Overlay removed to prevent screen flicker and moiré distortions */
+
+    /* Scrollbars styling */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: var(--bg-ops-darker);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: var(--bg-ops-border);
+      border-radius: 3px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: var(--accent-orange);
+    }
+
+    /* ----------------------------------------------------
+       3. HEADER & OPERATIONAL CLOCK
+       ---------------------------------------------------- */
+    header {
+      background-color: var(--bg-ops-header);
+      border-bottom: 2px solid var(--bg-ops-border);
+      padding: 12px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: relative;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+    }
+
+    /* Corner tactical markers */
+    header::before, header::after {
+      content: "";
+      position: absolute;
+      width: 8px;
+      height: 8px;
+      border-color: var(--accent-orange);
+      border-style: solid;
+      bottom: -1px;
+    }
+    header::before {
+      left: 8px;
+      border-width: 0 0 2px 2px;
+    }
+    header::after {
+      right: 8px;
+      border-width: 0 2px 2px 0;
+    }
+
+    .brand-section {
+      display: flex;
+      align-items: center;
+      gap: 15px;
+    }
+
+    .status-beacon {
+      width: 12px;
+      height: 12px;
+      background-color: var(--status-critical);
+      border-radius: 50%;
+      box-shadow: 0 0 8px var(--status-critical);
+      animation: pulse-beacon 1.5s infinite;
+    }
+
+    @keyframes pulse-beacon {
+      0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
+      70% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+    }
+
+    .logo-container h1 {
+      font-family: var(--font-title);
+      font-size: 1.6rem;
+      font-weight: 900;
+      letter-spacing: 2px;
+      color: var(--text-primary);
+      text-transform: uppercase;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .logo-container h1 span {
+      color: var(--accent-orange);
+      text-shadow: var(--text-glow-orange);
+    }
+
+    .logo-subtitle {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: var(--accent-cyan);
+      letter-spacing: 3px;
+      text-transform: uppercase;
+    }
+
+    .telemetry-clock-bar {
+      display: flex;
+      align-items: center;
+      gap: 25px;
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+    }
+
+    .telemetry-item {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+    }
+
+    .telemetry-label {
+      color: var(--text-muted);
+      font-size: 0.7rem;
+      text-transform: uppercase;
+    }
+
+    .telemetry-val {
+      color: var(--accent-cyan);
+      text-shadow: var(--text-glow-cyan);
+    }
+
+    /* ----------------------------------------------------
+       4. SUMMARY RIBBON (TOP METRICS)
+       ---------------------------------------------------- */
+    .summary-ribbon {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      padding: 16px 24px;
+      background-color: rgba(15, 23, 42, 0.6);
+      border-bottom: 1px solid var(--bg-ops-border);
+    }
+
+    .stat-card {
+      background-color: var(--bg-ops-card);
+      border: 1px solid var(--bg-ops-border);
+      border-left: 4px solid var(--accent-cyan);
+      padding: 12px 16px;
+      border-radius: 4px;
+      position: relative;
+      transition: all 0.3s ease;
+      overflow: hidden;
+    }
+
+    .stat-card::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      right: 0;
+      width: 30px;
+      height: 30px;
+      background: linear-gradient(135deg, transparent 45%, rgba(255, 255, 255, 0.05) 50%, transparent 55%);
+      transform: rotate(45deg);
+    }
+
+    .stat-card:hover {
+      border-color: var(--accent-orange);
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+    }
+
+    .stat-label {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .stat-value {
+      font-family: var(--font-title);
+      font-size: 1.8rem;
+      font-weight: 700;
+      margin-top: 4px;
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+    }
+
+    .stat-card.critical { border-left-color: var(--status-critical); }
+    .stat-card.critical .stat-value { color: var(--status-critical); text-shadow: 0 0 10px var(--status-critical-glow); }
+
+    .stat-card.partial { border-left-color: var(--status-partial); }
+    .stat-card.partial .stat-value { color: var(--status-partial); text-shadow: 0 0 10px var(--status-partial-glow); }
+
+    .stat-card.covered { border-left-color: var(--status-covered); }
+    .stat-card.covered .stat-value { color: var(--status-covered); text-shadow: 0 0 10px var(--status-covered-glow); }
+
+    .stat-card.teams { border-left-color: var(--accent-orange); }
+    .stat-card.teams .stat-value { color: var(--accent-orange); text-shadow: 0 0 10px var(--accent-orange-glow); }
+
+    .stat-card.total { border-left-color: var(--accent-cyan); }
+    .stat-card.total .stat-value { color: var(--text-primary); }
+
+    /* ----------------------------------------------------
+       5. MAIN OPERATIONS LAYOUT
+       ---------------------------------------------------- */
+    .dashboard-container {
+      display: grid;
+      grid-template-columns: 3fr 2fr;
+      gap: 16px;
+      padding: 16px 24px 12px 24px;
+      min-height: 0;
+    }
+
+    @media (max-width: 1200px) {
+      .dashboard-container {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .bottom-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1.2fr;
+      gap: 16px;
+      padding: 0 24px 24px 24px;
+    }
+
+    @media (max-width: 1024px) {
+      .bottom-grid {
+        grid-template-columns: 1fr;
+        padding: 0 24px 24px 24px;
+      }
+    }
+
+    /* Panel Card Base styling */
+    .ops-panel {
+      background-color: rgba(30, 41, 59, 0.45);
+      border: 1px solid var(--bg-ops-border);
+      border-radius: 6px;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+      backdrop-filter: blur(4px);
+    }
+
+    .ops-panel::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: linear-gradient(90deg, var(--accent-orange) 0%, transparent 100%);
+      opacity: 0.8;
+      border-radius: 6px 6px 0 0;
+    }
+
+    .ops-panel-header {
+      padding: 12px 20px;
+      border-bottom: 1px solid var(--bg-ops-border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background-color: rgba(15, 23, 42, 0.6);
+    }
+
+    .ops-panel-title {
+      font-family: var(--font-title);
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .ops-panel-title::before {
+      content: "■";
+      color: var(--accent-orange);
+      font-size: 0.8rem;
+    }
+
+    /* View Toggles styling */
+    .toggle-group {
+      display: flex;
+      background-color: var(--bg-ops-darker);
+      border: 1px solid var(--bg-ops-border);
+      border-radius: 4px;
+      padding: 2px;
+    }
+
+    .toggle-btn {
+      background: none;
+      border: none;
+      color: var(--text-secondary);
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      padding: 6px 12px;
+      cursor: pointer;
+      border-radius: 3px;
+      transition: all 0.2s ease;
+      text-transform: uppercase;
+    }
+
+    .toggle-btn.active {
+      background-color: var(--accent-orange);
+      color: var(--text-primary);
+      box-shadow: 0 0 8px var(--accent-orange-glow);
+    }
+
+    .ops-panel-body {
+      flex-grow: 1;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    /* ----------------------------------------------------
+       6. INTERACTIVE SVG MAP VIEW
+       ---------------------------------------------------- */
+    .map-container {
+      width: 100%;
+      height: 100%;
+      min-height: 480px;
+      background-color: #070b12;
+      position: relative;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    svg.tactical-map {
+      width: 100%;
+      height: 100%;
+      max-height: 600px;
+      user-select: none;
+    }
+
+    /* Grid layout path styles */
+    .map-grid-line {
+      stroke: rgba(51, 65, 85, 0.2);
+      stroke-width: 1px;
+    }
+
+    .map-boundary {
+      stroke: var(--bg-ops-border);
+      stroke-width: 2.5px;
+      stroke-dasharray: 8 4;
+      fill: #0c121e;
+    }
+
+    .map-river {
+      fill: none;
+      stroke: #0284c7;
+      stroke-width: 6px;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      opacity: 0.35;
+      filter: drop-shadow(0 0 4px rgba(2, 132, 199, 0.4));
+    }
+
+    .map-road {
+      fill: none;
+      stroke: var(--accent-orange);
+      stroke-width: 1.5px;
+      stroke-dasharray: 4 4;
+      opacity: 0.25;
+    }
+
+    /* Flooded Zones overlay */
+    .map-flood-zone {
+      fill: url(#flood-hatch);
+      stroke: #0ea5e9;
+      stroke-width: 1px;
+      opacity: 0.25;
+    }
+
+    /* Central HQ style */
+    .hq-node circle {
+      fill: #0f172a;
+      stroke: var(--accent-cyan);
+      stroke-width: 3px;
+    }
+    .hq-beacon {
+      animation: hq-flash 2.5s infinite;
+      fill: var(--accent-cyan);
+      opacity: 0.4;
+    }
+    @keyframes hq-flash {
+      0% { r: 6px; opacity: 0.8; }
+      100% { r: 24px; opacity: 0; }
+    }
+
+    /* Dynamic Village Nodes */
+    .village-node {
+      cursor: pointer;
+    }
+
+    .node-outer-glow {
+      opacity: 0.4;
+      transition: all 0.3s ease;
+    }
+
+    .node-pulse {
+      animation: node-ping 2s infinite ease-out;
+    }
+
+    @keyframes node-ping {
+      0% { r: 6.5px; opacity: 0.9; }
+      100% { r: 24px; opacity: 0; }
+    }
+
+    .node-core {
+      stroke: #090d16;
+      stroke-width: 2px;
+      transition: all 0.3s ease;
+    }
+
+    /* Colors by level */
+    .village-node.state-critical .node-core { fill: var(--status-critical); }
+    .village-node.state-critical .node-outer-glow { fill: var(--status-critical); }
+    .village-node.state-critical .node-pulse { fill: var(--status-critical); }
+
+    .village-node.state-partial .node-core { fill: var(--status-partial); }
+    .village-node.state-partial .node-outer-glow { fill: var(--status-partial); }
+    .village-node.state-partial .node-pulse { fill: var(--status-partial); }
+
+    .village-node.state-covered .node-core { fill: var(--status-covered); }
+    .village-node.state-covered .node-outer-glow { fill: var(--status-covered); }
+    .village-node.state-covered .node-pulse { display: none; } /* Covered nodes don't flash critically */
+
+    /* Selected state */
+    .village-node.selected .node-core {
+      stroke: var(--text-primary);
+      stroke-width: 3px;
+      r: 11px;
+    }
+    .village-node:hover .node-core {
+      r: 10px;
+    }
+
+    .node-label {
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      fill: var(--text-secondary);
+      font-weight: 500;
+      pointer-events: none;
+    }
+    .village-node.selected .node-label {
+      fill: var(--text-primary);
+      font-weight: bold;
+    }
+
+    /* Animated Active Team Indicators on Map */
+    .map-team-marker {
+      transition: transform 1s linear;
+      pointer-events: none;
+    }
+    .map-team-marker circle {
+      fill: var(--accent-orange);
+      stroke: var(--text-primary);
+      stroke-width: 1.5px;
+      filter: drop-shadow(0 0 4px var(--accent-orange));
+    }
+    .map-team-marker text {
+      font-family: var(--font-mono);
+      font-size: 9px;
+      font-weight: 900;
+      fill: var(--text-primary);
+    }
+
+    /* ----------------------------------------------------
+       7. DATA MATRIX (TABLE VIEW)
+       ---------------------------------------------------- */
+    .table-container {
+      display: none; /* toggled by JS */
+      width: 100%;
+      height: 100%;
+      min-height: 480px;
+      overflow-y: auto;
+      padding: 16px;
+      background-color: #070b12;
+    }
+
+    .matrix-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      text-align: left;
+    }
+
+    .matrix-table th {
+      background-color: var(--bg-ops-card);
+      border-bottom: 2px solid var(--bg-ops-border);
+      padding: 12px 10px;
+      color: var(--accent-cyan);
+      text-transform: uppercase;
+      font-family: var(--font-title);
+      font-size: 0.75rem;
+      letter-spacing: 1px;
+    }
+
+    .matrix-table tr {
+      border-bottom: 1px solid rgba(51, 65, 85, 0.4);
+      cursor: pointer;
+      transition: background-color 0.2s ease;
+    }
+
+    .matrix-table tr:hover {
+      background-color: rgba(30, 41, 59, 0.5);
+    }
+
+    .matrix-table tr.selected {
+      background-color: rgba(249, 115, 22, 0.1);
+      border-left: 3px solid var(--accent-orange);
+    }
+
+    .matrix-table td {
+      padding: 12px 10px;
+      vertical-align: middle;
+    }
+
+    /* ----------------------------------------------------
+       8. CONTROLS, FEED & TELEMETRY PANEL
+       ---------------------------------------------------- */
+    .sidebar-layout {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* Urgency Leaderboard Widget */
+    .leaderboard-panel {
+      height: 200px;
+      overflow-y: auto;
+    }
+
+    .leaderboard-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 15px;
+    }
+
+    .leaderboard-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--bg-ops-card);
+      border: 1px solid var(--bg-ops-border);
+      border-radius: 4px;
+      padding: 8px 12px;
+      cursor: pointer;
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      transition: border-color 0.2s ease;
+    }
+
+    .leaderboard-item:hover {
+      border-color: var(--accent-orange);
+    }
+
+    .leaderboard-item.selected {
+      border-color: var(--accent-cyan);
+      background: rgba(6, 182, 212, 0.1);
+    }
+
+    .leaderboard-info {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+    }
+    .status-dot.critical { background-color: var(--status-critical); box-shadow: 0 0 6px var(--status-critical); }
+    .status-dot.partial { background-color: var(--status-partial); box-shadow: 0 0 6px var(--status-partial); }
+    .status-dot.covered { background-color: var(--status-covered); box-shadow: 0 0 6px var(--status-covered); }
+
+    .leaderboard-score {
+      font-weight: bold;
+      color: var(--accent-orange);
+      background-color: rgba(249, 115, 22, 0.1);
+      padding: 2px 6px;
+      border-radius: 2px;
+      border: 1px solid rgba(249, 115, 22, 0.2);
+    }
+
+    /* Selected Village Telemetry */
+    .telemetry-card {
+      padding: 20px;
+      border-bottom: 1px solid var(--bg-ops-border);
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 15px;
+    }
+
+    .telemetry-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+
+    .telemetry-node-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      border-bottom: 1px dashed var(--bg-ops-border);
+      padding-bottom: 10px;
+    }
+
+    .telemetry-title h3 {
+      font-family: var(--font-title);
+      font-size: 1.25rem;
+      color: var(--text-primary);
+    }
+    .telemetry-coords {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    /* Score breakdown */
+    .telemetry-gauge {
+      background: var(--bg-ops-darker);
+      border: 1px solid var(--bg-ops-border);
+      padding: 10px 15px;
+      border-radius: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .gauge-label {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+    }
+
+    .gauge-value {
+      font-family: var(--font-title);
+      font-size: 1.4rem;
+      font-weight: bold;
+      color: var(--accent-orange);
+      text-shadow: var(--text-glow-orange);
+    }
+
+    /* Resource pills toggle checklist */
+    .resources-wrapper {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .resources-title {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+
+    .resource-checklist {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .resource-pill {
+      background-color: var(--bg-ops-darker);
+      border: 1px solid var(--bg-ops-border);
+      padding: 8px 5px;
+      text-align: center;
+      border-radius: 4px;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      cursor: pointer;
+      user-select: none;
+      transition: all 0.2s ease;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .resource-pill input[type="checkbox"] {
+      display: none; /* Hide default */
+    }
+
+    .resource-pill.active {
+      border-color: var(--status-covered);
+      color: var(--status-covered);
+      background-color: rgba(34, 197, 94, 0.1);
+      box-shadow: 0 0 10px rgba(34, 197, 94, 0.15);
+    }
+
+    .resource-pill:not(.active) {
+      border-color: var(--status-critical);
+      color: var(--status-critical);
+      background-color: rgba(239, 68, 68, 0.1);
+      box-shadow: 0 0 10px rgba(239, 68, 68, 0.15);
+    }
+
+    /* Dispatch Controls */
+    .dispatch-control-panel {
+      padding: 16px;
+      background-color: rgba(15, 23, 42, 0.4);
+      border-bottom: 1px solid var(--bg-ops-border);
+    }
+
+    .dispatch-title {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+
+    .dispatch-form {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .form-group-row {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .dispatch-select {
+      background-color: var(--bg-ops-darker);
+      border: 1px solid var(--bg-ops-border);
+      color: var(--text-primary);
+      padding: 8px 10px;
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      border-radius: 4px;
+      outline: none;
+      width: 100%;
+    }
+
+    .dispatch-select:focus {
+      border-color: var(--accent-orange);
+    }
+
+    .dispatch-btn {
+      background-color: var(--accent-orange);
+      border: 1px solid var(--accent-orange);
+      color: var(--text-primary);
+      padding: 10px;
+      font-family: var(--font-title);
+      font-size: 0.8rem;
+      font-weight: 700;
+      letter-spacing: 1px;
+      cursor: pointer;
+      border-radius: 4px;
+      text-transform: uppercase;
+      transition: all 0.2s ease;
+      box-shadow: 0 0 10px var(--accent-orange-glow);
+    }
+
+    .dispatch-btn:hover {
+      background-color: transparent;
+      color: var(--accent-orange);
+      box-shadow: none;
+    }
+
+    .dispatch-btn:disabled {
+      background-color: var(--bg-ops-darker);
+      border-color: var(--bg-ops-border);
+      color: var(--text-muted);
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    /* ----------------------------------------------------
+       9. RELIEF TEAM TRACKER
+       ---------------------------------------------------- */
+    .teams-panel-body {
+      padding: 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      height: 200px;
+      overflow-y: auto;
+    }
+
+    .team-card {
+      background-color: var(--bg-ops-darker);
+      border: 1px solid var(--bg-ops-border);
+      border-radius: 4px;
+      padding: 12px;
+      font-family: var(--font-mono);
+    }
+
+    .team-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    .team-id-badge {
+      font-weight: bold;
+      color: var(--accent-orange);
+      border: 1px solid var(--accent-orange);
+      padding: 2px 6px;
+      font-size: 0.7rem;
+      border-radius: 2px;
+      background: rgba(249, 115, 22, 0.05);
+    }
+
+    .team-status-indicator {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.75rem;
+    }
+
+    .team-pulse-dot {
+      width: 8px;
+      height: 8px;
+      background-color: var(--text-muted);
+      border-radius: 50%;
+    }
+
+    /* Active dispatch status */
+    .team-card.status-active {
+      border-color: var(--accent-orange);
+      box-shadow: 0 0 10px var(--accent-orange-glow);
+    }
+    .team-card.status-active .team-pulse-dot {
+      background-color: var(--accent-orange);
+      box-shadow: 0 0 8px var(--accent-orange);
+      animation: pulse-active-dot 1s infinite alternate;
+    }
+
+    /* Idle status */
+    .team-card.status-idle .team-pulse-dot {
+      background-color: var(--status-covered);
+      box-shadow: 0 0 6px var(--status-covered-glow);
+    }
+
+    @keyframes pulse-active-dot {
+      0% { transform: scale(0.8); opacity: 0.5; }
+      100% { transform: scale(1.3); opacity: 1; }
+    }
+
+    .team-dest-text {
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+      margin-bottom: 8px;
+    }
+
+    .progress-bar-container {
+      background-color: rgba(51, 65, 85, 0.3);
+      height: 6px;
+      border-radius: 3px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .progress-bar-fill {
+      background-color: var(--accent-orange);
+      width: 0%;
+      height: 100%;
+      transition: width 0.3s ease;
+      box-shadow: 0 0 8px var(--accent-orange);
+    }
+
+    /* ----------------------------------------------------
+       10. ACTIVITY LOG / COMMAND FEED
+       ---------------------------------------------------- */
+    .activity-log-body {
+      background-color: #070a13;
+      border: 1px solid var(--bg-ops-border);
+      border-top: none;
+      padding: 10px 15px;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      height: 200px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .log-item {
+      display: flex;
+      line-height: 1.4;
+    }
+
+    .log-time {
+      color: var(--accent-cyan);
+      margin-right: 10px;
+      flex-shrink: 0;
+    }
+
+    .log-content {
+      color: var(--text-secondary);
+    }
+
+    .log-item.log-system .log-content { color: var(--text-primary); font-weight: bold; }
+    .log-item.log-warning .log-content { color: var(--status-partial); }
+    .log-item.log-danger .log-content { color: var(--status-critical); }
+    .log-item.log-success .log-content { color: var(--status-covered); }
+
+    /* ----------------------------------------------------
+       11. UI STATUS PILLS (TABLES & BADGES)
+       ---------------------------------------------------- */
+    .urgency-badge {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-weight: bold;
+      text-transform: uppercase;
+      padding: 2px 8px;
+      border-radius: 12px;
+      text-align: center;
+    }
+
+    .urgency-badge.critical {
+      color: var(--status-critical);
+      background-color: rgba(239, 68, 68, 0.15);
+      border: 1px solid rgba(239, 68, 68, 0.3);
+    }
+    .urgency-badge.partial {
+      color: var(--status-partial);
+      background-color: rgba(234, 179, 8, 0.15);
+      border: 1px solid rgba(234, 179, 8, 0.3);
+    }
+    .urgency-badge.covered {
+      color: var(--status-covered);
+      background-color: rgba(34, 197, 94, 0.15);
+      border: 1px solid rgba(34, 197, 94, 0.3);
+    }
+
+    .table-checkbox {
+      width: 12px;
+      height: 12px;
+      accent-color: var(--status-covered);
+      pointer-events: none; /* read-only indicators in table */
+    }
+
+    .center-label {
+      text-align: center;
+    }
+
+    footer {
+      text-align: center;
+      padding: 10px;
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      color: var(--text-muted);
+      border-top: 1px solid var(--bg-ops-border);
+      background-color: var(--bg-ops-header);
+      margin-top: auto;
+    }
+
+    /* ----------------------------------------------------
+       12. SEVERITY LEVEL BADGE
+       ---------------------------------------------------- */
+    .severity-badge {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      padding: 6px 14px;
+      border-radius: 4px;
+      border: 1px solid currentColor;
+      font-family: var(--font-title);
+      cursor: default;
+      user-select: none;
+      min-width: 120px;
+      transition: color 0.4s ease, box-shadow 0.4s ease, border-color 0.4s ease, background-color 0.4s ease;
+    }
+
+    .severity-badge .sev-label {
+      font-size: 0.6rem;
+      letter-spacing: 2px;
+      opacity: 0.8;
+      font-family: var(--font-mono);
+    }
+
+    .severity-badge .sev-value {
+      font-size: 0.9rem;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+    }
+
+    /* Level colour classes */
+    .sev-1 { color: #22c55e; background: rgba(34,197,94,0.1); box-shadow: 0 0 10px rgba(34,197,94,0.3); border-color: #22c55e; }
+    .sev-2 { color: #84cc16; background: rgba(132,204,22,0.1); box-shadow: 0 0 10px rgba(132,204,22,0.3); border-color: #84cc16; }
+    .sev-3 { color: #eab308; background: rgba(234,179,8,0.1);  box-shadow: 0 0 10px rgba(234,179,8,0.35); border-color: #eab308; }
+    .sev-4 { color: #f97316; background: rgba(249,115,22,0.1); box-shadow: 0 0 14px rgba(249,115,22,0.4); border-color: #f97316; }
+    .sev-5 { color: #ef4444; background: rgba(239,68,68,0.12);  border-color: #ef4444; animation: sev5-flash 0.9s infinite alternate; }
+
+    @keyframes sev5-flash {
+      0%   { box-shadow: 0 0 8px rgba(239,68,68,0.5); }
+      100% { box-shadow: 0 0 22px rgba(239,68,68,0.9); }
+    }
+
+    /* ----------------------------------------------------
+       13. SIT-REP BUTTON
+       ---------------------------------------------------- */
+    .sitrep-btn {
+      background: transparent;
+      border: 1px solid var(--accent-cyan);
+      color: var(--accent-cyan);
+      padding: 7px 14px;
+      font-family: var(--font-title);
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 1px;
+      cursor: pointer;
+      border-radius: 4px;
+      text-transform: uppercase;
+      transition: all 0.2s ease;
+      box-shadow: 0 0 8px rgba(6,182,212,0.2);
+      white-space: nowrap;
+    }
+    .sitrep-btn:hover {
+      background: var(--accent-cyan);
+      color: var(--bg-ops-darker);
+      box-shadow: 0 0 16px rgba(6,182,212,0.5);
+    }
+
+    /* ----------------------------------------------------
+       14. SIT-REP MODAL
+       ---------------------------------------------------- */
+    .sitrep-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(4, 8, 18, 0.88);
+      backdrop-filter: blur(5px);
+      z-index: 1000;
+      justify-content: center;
+      align-items: center;
+    }
+    .sitrep-overlay.open {
+      display: flex;
+    }
+
+    .sitrep-modal {
+      background: var(--bg-ops-header);
+      border: 1px solid var(--accent-cyan);
+      border-top: 3px solid var(--accent-cyan);
+      border-radius: 6px;
+      width: min(680px, 92vw);
+      padding: 0;
+      box-shadow: 0 0 40px rgba(6,182,212,0.3), 0 20px 60px rgba(0,0,0,0.6);
+      animation: modal-drop 0.22s ease-out;
+      position: relative;
+    }
+
+    @keyframes modal-drop {
+      from { opacity: 0; transform: translateY(-18px) scale(0.97); }
+      to   { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    /* Corner markers matching header style */
+    .sitrep-modal::before, .sitrep-modal::after {
+      content: "";
+      position: absolute;
+      width: 8px;
+      height: 8px;
+      border-color: var(--accent-orange);
+      border-style: solid;
+      bottom: 8px;
+    }
+    .sitrep-modal::before { left: 8px;  border-width: 0 0 2px 2px; }
+    .sitrep-modal::after  { right: 8px; border-width: 0 2px 2px 0; }
+
+    .sitrep-modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--bg-ops-border);
+      background: rgba(6,182,212,0.06);
+    }
+
+    .sitrep-modal-title {
+      font-family: var(--font-title);
+      font-size: 0.9rem;
+      font-weight: 700;
+      letter-spacing: 2px;
+      color: var(--accent-cyan);
+      text-shadow: var(--text-glow-cyan);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .sitrep-modal-title::before {
+      content: "■";
+      color: var(--accent-orange);
+      font-size: 0.8rem;
+    }
+
+    .sitrep-close-x {
+      background: none;
+      border: 1px solid var(--bg-ops-border);
+      color: var(--text-secondary);
+      width: 28px;
+      height: 28px;
+      border-radius: 3px;
+      cursor: pointer;
+      font-size: 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s;
+      font-family: var(--font-mono);
+      line-height: 1;
+    }
+    .sitrep-close-x:hover {
+      border-color: var(--status-critical);
+      color: var(--status-critical);
+    }
+
+    .sitrep-modal-body {
+      padding: 24px 20px 10px 20px;
+    }
+
+    .sitrep-timestamp-row {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      margin-bottom: 14px;
+      letter-spacing: 1px;
+    }
+
+    .sitrep-text-box {
+      background: #050810;
+      border: 1px solid var(--bg-ops-border);
+      border-left: 3px solid var(--accent-cyan);
+      border-radius: 4px;
+      padding: 18px 20px;
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      color: var(--text-primary);
+      line-height: 1.75;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .sitrep-text-box .sr-field-label { color: var(--accent-cyan); }
+    .sitrep-text-box .sr-field-val   { color: var(--text-primary); font-weight: bold; }
+    .sitrep-text-box .sr-critical    { color: var(--status-critical); font-weight: bold; }
+    .sitrep-text-box .sr-partial     { color: var(--status-partial); font-weight: bold; }
+    .sitrep-text-box .sr-covered     { color: var(--status-covered); font-weight: bold; }
+    .sitrep-text-box .sr-recommend   { color: var(--accent-orange); font-style: italic; }
+
+    .sitrep-modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      padding: 16px 20px 20px 20px;
+      border-top: 1px solid var(--bg-ops-border);
+    }
+
+    .sitrep-copy-btn {
+      background: var(--accent-cyan);
+      border: 1px solid var(--accent-cyan);
+      color: var(--bg-ops-darker);
+      padding: 9px 20px;
+      font-family: var(--font-title);
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 1px;
+      cursor: pointer;
+      border-radius: 4px;
+      text-transform: uppercase;
+      transition: all 0.2s ease;
+      box-shadow: 0 0 10px rgba(6,182,212,0.3);
+    }
+    .sitrep-copy-btn:hover {
+      background: transparent;
+      color: var(--accent-cyan);
+    }
+    .sitrep-copy-btn.copied {
+      background: var(--status-covered);
+      border-color: var(--status-covered);
+      color: var(--bg-ops-darker);
+    }
+
+    .sitrep-close-btn {
+      background: transparent;
+      border: 1px solid var(--bg-ops-border);
+      color: var(--text-secondary);
+      padding: 9px 20px;
+      font-family: var(--font-title);
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 1px;
+      cursor: pointer;
+      border-radius: 4px;
+      text-transform: uppercase;
+      transition: all 0.2s ease;
+    }
+    .sitrep-close-btn:hover {
+      border-color: var(--text-secondary);
+      color: var(--text-primary);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ----------------------------------------------------
+       HEADER & UTILITIES
+       ---------------------------------------------------- -->
+  <header>
+    <div class="brand-section">
+      <div class="status-beacon" id="sys-pulse-beacon"></div>
+      <div class="logo-container">
+        <h1>Relief<span>Grid</span></h1>
+        <div class="logo-subtitle">OPS Dashboard Center</div>
+      </div>
+    </div>
+    <div class="telemetry-clock-bar">
+      <!-- SEVERITY BADGE -->
+      <div class="severity-badge sev-3" id="severity-badge">
+        <span class="sev-label">Severity</span>
+        <span class="sev-value" id="severity-value">LEVEL 3</span>
+      </div>
+      <!-- SITREP BUTTON -->
+      <button class="sitrep-btn" onclick="openSitRep()">⚡ Generate Sit-Rep</button>
+      <div class="telemetry-item">
+        <div class="telemetry-label">Operational Network</div>
+        <div class="telemetry-val" style="color: var(--status-covered); text-shadow: 0 0 8px var(--status-covered-glow)">SECURE // CONNECTED</div>
+      </div>
+      <div class="telemetry-item">
+        <div class="telemetry-label">UTC Timestamp</div>
+        <div class="telemetry-val" id="utc-clock">09:32:31 UTC</div>
+      </div>
+      <div class="telemetry-item">
+        <div class="telemetry-label">Ops Local Time</div>
+        <div class="telemetry-val" id="local-clock">09:32:31</div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ====================================================
+       SIT-REP MODAL
+       ==================================================== -->
+  <div class="sitrep-overlay" id="sitrep-overlay" onclick="handleOverlayClick(event)">
+    <div class="sitrep-modal" id="sitrep-modal">
+      <div class="sitrep-modal-header">
+        <div class="sitrep-modal-title">Situation Report // SITREP</div>
+        <button class="sitrep-close-x" onclick="closeSitRep()" title="Close">✕</button>
+      </div>
+      <div class="sitrep-modal-body">
+        <div class="sitrep-timestamp-row" id="sitrep-timestamp-row">GENERATED: --:--:-- LOCAL | CLASSIFICATION: UNCLASSIFIED // RELIEF OPS</div>
+        <div class="sitrep-text-box" id="sitrep-text-box"></div>
+      </div>
+      <div class="sitrep-modal-footer">
+        <button class="sitrep-copy-btn" id="sitrep-copy-btn" onclick="copySitRep()">⧉ Copy Report</button>
+        <button class="sitrep-close-btn" onclick="closeSitRep()">✕ Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ----------------------------------------------------
+       SUMMARY RIBBON (TOP METRICS)
+       ---------------------------------------------------- -->
+  <section class="summary-ribbon" id="summary-ribbon">
+    <div class="stat-card total">
+      <div class="stat-label">Total Sectors</div>
+      <div class="stat-value" id="stat-total-villages">8</div>
+    </div>
+    <div class="stat-card critical">
+      <div class="stat-label">Critical Priority</div>
+      <div class="stat-value" id="stat-critical-count">0</div>
+    </div>
+    <div class="stat-card partial">
+      <div class="stat-label">Partially Helped</div>
+      <div class="stat-value" id="stat-partial-count">0</div>
+    </div>
+    <div class="stat-card covered">
+      <div class="stat-label">Fully Covered</div>
+      <div class="stat-value" id="stat-covered-count">0</div>
+    </div>
+    <div class="stat-card teams">
+      <div class="stat-label">Teams Active</div>
+      <div class="stat-value" id="stat-active-teams">0/3</div>
+    </div>
+  </section>
+
+  <!-- ----------------------------------------------------
+       MAIN DASHBOARD CONTAINER
+       ---------------------------------------------------- -->
+  <main class="dashboard-container">
+
+    <!-- LEFT COLUMN: MAP OR TABLE Operations -->
+    <div class="ops-panel">
+      <div class="ops-panel-header">
+        <div class="ops-panel-title" id="ops-pane-title">Tactical District Map</div>
+        <div class="toggle-group">
+          <button class="toggle-btn active" id="toggle-map-btn" onclick="setViewMode('map')">Map View</button>
+          <button class="toggle-btn" id="toggle-table-btn" onclick="setViewMode('table')">Table View</button>
+        </div>
+      </div>
+      
+      <div class="ops-panel-body">
+        
+        <!-- MAP PANEL -->
+        <div class="map-container" id="panel-map-view">
+          <svg class="tactical-map" viewBox="0 0 800 500" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <!-- Flood Hatch Pattern -->
+              <pattern id="flood-hatch" width="8" height="8" patternTransform="rotate(45 0 0)" patternUnits="userSpaceOnUse">
+                <line x1="0" y1="0" x2="0" y2="8" stroke="#0ea5e9" stroke-width="1.5" />
+              </pattern>
+            </defs>
+
+            <!-- Coordinate Grid Lines -->
+            <line x1="100" y1="0" x2="100" y2="500" class="map-grid-line" />
+            <line x1="200" y1="0" x2="200" y2="500" class="map-grid-line" />
+            <line x1="300" y1="0" x2="300" y2="500" class="map-grid-line" />
+            <line x1="400" y1="0" x2="400" y2="500" class="map-grid-line" />
+            <line x1="500" y1="0" x2="500" y2="500" class="map-grid-line" />
+            <line x1="600" y1="0" x2="600" y2="500" class="map-grid-line" />
+            <line x1="700" y1="0" x2="700" y2="500" class="map-grid-line" />
+
+            <line x1="0" y1="100" x2="800" y2="100" class="map-grid-line" />
+            <line x1="0" y1="200" x2="800" y2="200" class="map-grid-line" />
+            <line x1="0" y1="300" x2="800" y2="300" class="map-grid-line" />
+            <line x1="0" y1="400" x2="800" y2="400" class="map-grid-line" />
+
+            <!-- District Boundary -->
+            <path d="M 80,120 L 260,40 L 510,60 L 740,110 L 760,250 L 690,410 L 460,460 L 290,450 L 140,400 L 60,260 Z" class="map-boundary" />
+
+            <!-- Rivers (Blue paths) -->
+            <path d="M 60,200 Q 220,130 380,270 T 740,360" class="map-river" />
+            <path d="M 310,40 Q 340,190 400,250 T 470,460" class="map-river" style="stroke-width: 3.5px;" />
+
+            <!-- Flooded Sectors -->
+            <path d="M 120,180 Q 240,110 320,220 T 260,330 Z" class="map-flood-zone" />
+            <path d="M 540,290 Q 640,250 710,340 T 600,430 Z" class="map-flood-zone" />
+
+            <!-- Supply Routes from Base Camp (Dashed lines) -->
+            <!-- HQ at 400,250 -->
+            <line x1="400" y1="250" x2="580" y2="150" class="map-road" />
+            <line x1="400" y1="250" x2="240" y2="380" class="map-road" />
+            <line x1="400" y1="250" x2="320" y2="100" class="map-road" />
+            <line x1="400" y1="250" x2="180" y2="280" class="map-road" />
+            <line x1="400" y1="250" x2="280" y2="440" class="map-road" />
+            <line x1="400" y1="250" x2="520" y2="90" class="map-road" />
+            <line x1="400" y1="250" x2="650" y2="280" class="map-road" />
+            <line x1="400" y1="250" x2="460" y2="410" class="map-road" />
+
+            <!-- Central Operations Base Node -->
+            <g class="hq-node">
+              <circle cx="400" cy="250" r="24" class="hq-beacon" />
+              <circle cx="400" cy="250" r="8" />
+              <text x="400" y="275" font-family="var(--font-title)" font-size="9" fill="var(--accent-cyan)" font-weight="bold" text-anchor="middle" letter-spacing="1">OPS HQ</text>
+            </g>
+
+            <!-- Interactive Village Nodes (Populated by JS) -->
+            <g id="map-villages-group"></g>
+
+            <!-- Dynamic Team Markers (Animate along paths) -->
+            <g id="team-marker-A" class="map-team-marker" style="transform: translate(400px, 250px); display: none;">
+              <circle r="6" />
+              <text y="-8" text-anchor="middle">α</text>
+            </g>
+            <g id="team-marker-B" class="map-team-marker" style="transform: translate(400px, 250px); display: none;">
+              <circle r="6" />
+              <text y="-8" text-anchor="middle">β</text>
+            </g>
+            <g id="team-marker-C" class="map-team-marker" style="transform: translate(400px, 250px); display: none;">
+              <circle r="6" />
+              <text y="-8" text-anchor="middle">γ</text>
+            </g>
+          </svg>
+        </div>
+
+        <!-- TABLE DATA PANEL -->
+        <div class="table-container" id="panel-table-view">
+          <table class="matrix-table">
+            <thead>
+              <tr>
+                <th>Village ID</th>
+                <th>Sect. Name</th>
+                <th>Population</th>
+                <th class="center-label">Food</th>
+                <th class="center-label">Medicine</th>
+                <th class="center-label">Shelter</th>
+                <th>Last Contact</th>
+                <th>Urgency Score</th>
+                <th>Priority Status</th>
+              </tr>
+            </thead>
+            <tbody id="table-villages-body">
+              <!-- Rendered dynamically by JS -->
+            </tbody>
+          </table>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- RIGHT COLUMN: TELEMETRY, DISPATCH & LOGS -->
+    <div class="sidebar-layout">
+      
+      <!-- Selected Village Telemetry -->
+      <div class="ops-panel">
+        <div class="ops-panel-header">
+          <div class="ops-panel-title">Sector Telemetry & Controls</div>
+          <div class="urgency-badge" id="telemetry-badge">N/A</div>
+        </div>
+        <div class="ops-panel-body">
+          <div class="telemetry-card">
+            <div class="telemetry-node-header">
+              <div class="telemetry-title">
+                <h3 id="telemetry-name">SELECT VILLAGE</h3>
+                <div class="telemetry-coords" id="telemetry-coords">GRID: ———° N | ———° E</div>
+              </div>
+              <div class="telemetry-item" style="align-items: flex-end;">
+                <div class="telemetry-label">Population</div>
+                <div class="telemetry-val" id="telemetry-population" style="font-size: 1.1rem;">—</div>
+              </div>
+            </div>
+
+            <div class="telemetry-grid">
+              <div class="telemetry-gauge">
+                <span class="gauge-label">Urgency Score</span>
+                <span class="gauge-value" id="telemetry-urgency">0.0</span>
+              </div>
+              <div class="telemetry-gauge" style="border-color: rgba(6, 182, 212, 0.2)">
+                <span class="gauge-label">Last Checked</span>
+                <span class="gauge-value" id="telemetry-last-updated" style="color: var(--accent-cyan); text-shadow: var(--text-glow-cyan); font-size: 1.1rem;">—</span>
+              </div>
+            </div>
+
+            <!-- Resource Checklist toggles -->
+            <div class="resources-wrapper">
+              <div class="resources-title">Supply Drop Metrics (Manual Overrides)</div>
+              <div class="resource-checklist">
+                <label class="resource-pill" id="pill-food">
+                  <input type="checkbox" id="chk-food" onchange="handleResourceManualToggle('food')">
+                  <span>Food</span>
+                  <strong id="label-food">MISSING</strong>
+                </label>
+                <label class="resource-pill" id="pill-medicine">
+                  <input type="checkbox" id="chk-medicine" onchange="handleResourceManualToggle('medicine')">
+                  <span>Medicine</span>
+                  <strong id="label-medicine">MISSING</strong>
+                </label>
+                <label class="resource-pill" id="pill-shelter">
+                  <input type="checkbox" id="chk-shelter" onchange="handleResourceManualToggle('shelter')">
+                  <span>Shelter</span>
+                  <strong id="label-shelter">MISSING</strong>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <!-- Dispatch Operations Form -->
+          <div class="dispatch-control-panel">
+            <div class="dispatch-title">Initiate Relief Supply Airdrop</div>
+            <form class="dispatch-form" id="dispatch-form" onsubmit="handleDispatchSubmit(event)">
+              <div class="form-group-row">
+                <div>
+                  <label class="telemetry-label" style="display:block; margin-bottom:4px;">Resource Cargo</label>
+                  <select class="dispatch-select" id="dispatch-resource-select">
+                    <option value="food">Food Rations</option>
+                    <option value="medicine">Medical Kits</option>
+                    <option value="shelter">Emergency Tents</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="telemetry-label" style="display:block; margin-bottom:4px;">Relief Unit</label>
+                  <select class="dispatch-select" id="dispatch-team-select">
+                    <!-- Options populated by JS depending on team status -->
+                  </select>
+                </div>
+              </div>
+              <button type="submit" class="dispatch-btn" id="dispatch-btn">Airdrop Mission Dispatch</button>
+            </form>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+  </main>
+
+  <!-- BOTTOM ROW: LEADERBOARD, TEAMS TRACKER & COMMAND LOGS -->
+  <section class="bottom-grid">
+    
+    <!-- Urgency Leaderboard Widget -->
+    <div class="ops-panel">
+      <div class="ops-panel-header">
+        <div class="ops-panel-title">Urgency Leaderboard</div>
+        <div class="telemetry-label" style="font-size: 0.65rem;">Auto-Sorting</div>
+      </div>
+      <div class="ops-panel-body leaderboard-panel">
+        <ul class="leaderboard-list" id="leaderboard-list">
+          <!-- Populated dynamically by JS -->
+        </ul>
+      </div>
+    </div>
+
+    <!-- Team Dispatch Trackers -->
+    <div class="ops-panel">
+      <div class="ops-panel-header">
+        <div class="ops-panel-title">Relief Teams Status</div>
+        <div class="telemetry-label">Active Telemetry</div>
+      </div>
+      <div class="ops-panel-body teams-panel-body" id="teams-panel-body">
+        <!-- Team statuses rendered by JS -->
+      </div>
+    </div>
+
+    <!-- Activity Feed -->
+    <div class="ops-panel">
+      <div class="ops-panel-header">
+        <div class="ops-panel-title">Tactical Command Logs</div>
+        <div class="telemetry-label">Audited Stream</div>
+      </div>
+      <div class="ops-panel-body activity-log-body" id="activity-log-body">
+        <!-- Logs appended dynamically by JS -->
+      </div>
+    </div>
+
+  </section>
+
+  <footer>
+    ReliefGrid Ops Console v1.0.8 // Karnataka Flood Response Command Area // Secure Endpoints Active
+  </footer>
+
+  <!-- ----------------------------------------------------
+       CORE JAVASCRIPT STATE & OPERATIONS SYSTEM
+       ---------------------------------------------------- -->
+  <script>
+    // 1. Initial State Definition
+    const state = {
+      villages: [
+        { id: 'kolar', name: 'Kolar', x: 580, y: 150, lat: 13.13, lon: 78.13, population: 4200, food: false, medicine: true, shelter: false, lastUpdated: new Date(Date.now() - 3600000), assignedTeam: null },
+        { id: 'ramanagara', name: 'Ramanagara', x: 240, y: 380, lat: 12.72, lon: 77.28, population: 3100, food: true, medicine: false, shelter: false, lastUpdated: new Date(Date.now() - 1800000), assignedTeam: null },
+        { id: 'tumkur', name: 'Tumkur', x: 320, y: 100, lat: 13.34, lon: 77.10, population: 5800, food: false, medicine: false, shelter: false, lastUpdated: new Date(Date.now() - 5400000), assignedTeam: null },
+        { id: 'mandya', name: 'Mandya', x: 180, y: 280, lat: 12.52, lon: 76.90, population: 2900, food: true, medicine: true, shelter: false, lastUpdated: new Date(Date.now() - 900000), assignedTeam: null },
+        { id: 'channapatna', name: 'Channapatna', x: 280, y: 440, lat: 12.65, lon: 77.20, population: 2100, food: true, medicine: true, shelter: true, lastUpdated: new Date(Date.now() - 1200000), assignedTeam: null },
+        { id: 'doddaballapura', name: 'Doddaballapura', x: 520, y: 90, lat: 13.29, lon: 77.54, population: 4900, food: false, medicine: false, shelter: false, lastUpdated: new Date(Date.now() - 7200000), assignedTeam: null },
+        { id: 'hoskote', name: 'Hoskote', x: 650, y: 280, lat: 13.07, lon: 77.80, population: 3800, food: true, medicine: false, shelter: true, lastUpdated: new Date(Date.now() - 2400000), assignedTeam: null },
+        { id: 'kanakapura', name: 'Kanakapura', x: 460, y: 410, lat: 12.55, lon: 77.42, population: 3300, food: false, medicine: true, shelter: false, lastUpdated: new Date(Date.now() - 4800000), assignedTeam: null }
+      ],
+      teams: {
+        A: { id: 'A', name: 'Team Alpha', status: 'idle', destination: null, resource: null, progress: 0, travelTime: 0 },
+        B: { id: 'B', name: 'Team Bravo', status: 'idle', destination: null, resource: null, progress: 0, travelTime: 0 },
+        C: { id: 'C', name: 'Team Charlie', status: 'idle', destination: null, resource: null, progress: 0, travelTime: 0 }
+      },
+      logs: [
+        { timestamp: new Date(Date.now() - 7200000), message: "District Flood Ops Desk established.", type: 'system' },
+        { timestamp: new Date(Date.now() - 3600000), message: "Telemetry linked with Kolar sector. Emergency status: Critical.", type: 'warning' },
+        { timestamp: new Date(Date.now() - 1200000), message: "Team Charlie completed Shelter delivery to Channapatna. Status updated to: Fully Covered.", type: 'success' }
+      ],
+      selectedVillageId: 'kolar',
+      viewMode: 'map' // 'map' or 'table'
+    };
+
+    // Constant headquarters positions
+    const HQ_COORDS = { x: 400, y: 250 };
+
+    // 2. DOM Elements
+    const elements = {
+      sysPulseBeacon: document.getElementById('sys-pulse-beacon'),
+      utcClock: document.getElementById('utc-clock'),
+      localClock: document.getElementById('local-clock'),
+      
+      statTotalVillages: document.getElementById('stat-total-villages'),
+      statCriticalCount: document.getElementById('stat-critical-count'),
+      statPartialCount: document.getElementById('stat-partial-count'),
+      statCoveredCount: document.getElementById('stat-covered-count'),
+      statActiveTeams: document.getElementById('stat-active-teams'),
+      
+      opsPaneTitle: document.getElementById('ops-pane-title'),
+      toggleMapBtn: document.getElementById('toggle-map-btn'),
+      toggleTableBtn: document.getElementById('toggle-table-btn'),
+      panelMapView: document.getElementById('panel-map-view'),
+      panelTableView: document.getElementById('panel-table-view'),
+      mapVillagesGroup: document.getElementById('map-villages-group'),
+      tableVillagesBody: document.getElementById('table-villages-body'),
+      
+      leaderboardList: document.getElementById('leaderboard-list'),
+      
+      telemetryName: document.getElementById('telemetry-name'),
+      telemetryCoords: document.getElementById('telemetry-coords'),
+      telemetryPopulation: document.getElementById('telemetry-population'),
+      telemetryUrgency: document.getElementById('telemetry-urgency'),
+      telemetryLastUpdated: document.getElementById('telemetry-last-updated'),
+      telemetryBadge: document.getElementById('telemetry-badge'),
+      
+      pillFood: document.getElementById('pill-food'),
+      pillMedicine: document.getElementById('pill-medicine'),
+      pillShelter: document.getElementById('pill-shelter'),
+      chkFood: document.getElementById('chk-food'),
+      chkMedicine: document.getElementById('chk-medicine'),
+      chkShelter: document.getElementById('chk-shelter'),
+      labelFood: document.getElementById('label-food'),
+      labelMedicine: document.getElementById('label-medicine'),
+      labelShelter: document.getElementById('label-shelter'),
+      
+      dispatchResourceSelect: document.getElementById('dispatch-resource-select'),
+      dispatchTeamSelect: document.getElementById('dispatch-team-select'),
+      dispatchBtn: document.getElementById('dispatch-btn'),
+      
+      teamsPanelBody: document.getElementById('teams-panel-body'),
+      activityLogBody: document.getElementById('activity-log-body'),
+      
+      teamMarkers: {
+        A: document.getElementById('team-marker-A'),
+        B: document.getElementById('team-marker-B'),
+        C: document.getElementById('team-marker-C')
+      },
+
+      severityBadge: document.getElementById('severity-badge'),
+      severityValue: document.getElementById('severity-value'),
+    };
+
+    // ----------------------------------------------------
+    // HELPER FUNCTIONS & CALCULATION LOGIC
+    // ----------------------------------------------------
+    function getVillageById(id) {
+      return state.villages.find(v => v.id === id);
+    }
+
+    // Determine status: red (critical), yellow (partial help), green (fully covered)
+    function getVillageStatus(village) {
+      const activeCount = (village.food ? 1 : 0) + (village.medicine ? 1 : 0) + (village.shelter ? 1 : 0);
+      if (activeCount === 3) return 'covered';
+      if (activeCount === 2) return 'partial';
+      return 'critical';
+    }
+
+    // Urgency calculation logic
+    function calculateUrgencyScore(village) {
+      const missingCount = 3 - ((village.food ? 1 : 0) + (village.medicine ? 1 : 0) + (village.shelter ? 1 : 0));
+      
+      // If fully covered (0 missing), urgency score is strictly 0
+      if (missingCount === 0) return 0.0;
+      
+      const secondsSinceUpdate = Math.floor((Date.now() - village.lastUpdated.getTime()) / 1000);
+      
+      // Formula: (missing * 35) + (population / 100) + (secondsSinceUpdate / 15)
+      const resourceWeight = missingCount * 35;
+      const popWeight = village.population / 100;
+      const timeWeight = secondsSinceUpdate / 15;
+      
+      return parseFloat((resourceWeight + popWeight + timeWeight).toFixed(1));
+    }
+
+    // Format time elapsed
+    function formatTimeElapsed(date) {
+      const seconds = Math.floor((Date.now() - date.getTime()) / 1000);
+      if (seconds < 60) return `${seconds}s ago`;
+      const minutes = Math.floor(seconds / 60);
+      if (minutes < 60) return `${minutes}m ago`;
+      const hours = Math.floor(minutes / 60);
+      return `${hours}h ago`;
+    }
+
+    // Add entry to tactical log
+    function addLogEntry(message, type = 'info') {
+      const now = new Date();
+      state.logs.push({ timestamp: now, message, type });
+      renderLogs();
+    }
+
+    // Toggle Map/Table View
+    function setViewMode(mode) {
+      state.viewMode = mode;
+      if (mode === 'map') {
+        elements.panelMapView.style.display = 'flex';
+        elements.panelTableView.style.display = 'none';
+        elements.toggleMapBtn.classList.add('active');
+        elements.toggleTableBtn.classList.remove('active');
+        elements.opsPaneTitle.textContent = "Tactical District Map";
+      } else {
+        elements.panelMapView.style.display = 'none';
+        elements.panelTableView.style.display = 'block';
+        elements.toggleMapBtn.classList.remove('active');
+        elements.toggleTableBtn.classList.add('active');
+        elements.opsPaneTitle.textContent = "Sector Data Matrix";
+      }
+      renderVillages(); // Redraw correct indicators
+    }
+
+    // Select a village to view telemetry
+    function selectVillage(id) {
+      state.selectedVillageId = id;
+      renderVillages();
+      renderSelectedVillageTelemetry();
+      renderDispatchSelects();
+    }
+
+    // ----------------------------------------------------
+    // DATA RENDERING METHODS
+    // ----------------------------------------------------
+
+    // 1. Renders the Summary Stats at the Top Ribbon
+    function renderSummaryStats() {
+      let criticalCount = 0;
+      let partialCount = 0;
+      let coveredCount = 0;
+      
+      state.villages.forEach(v => {
+        const status = getVillageStatus(v);
+        if (status === 'critical') criticalCount++;
+        else if (status === 'partial') partialCount++;
+        else if (status === 'covered') coveredCount++;
+      });
+
+      let activeTeamsCount = 0;
+      for (const t in state.teams) {
+        if (state.teams[t].status === 'active') activeTeamsCount++;
+      }
+
+      elements.statCriticalCount.textContent = criticalCount;
+      elements.statPartialCount.textContent = partialCount;
+      elements.statCoveredCount.textContent = coveredCount;
+      elements.statActiveTeams.textContent = `${activeTeamsCount}/3`;
+
+      // Pulse color system header indicator if critical exists
+      if (criticalCount > 0) {
+        elements.sysPulseBeacon.style.backgroundColor = 'var(--status-critical)';
+        elements.sysPulseBeacon.style.boxShadow = '0 0 10px var(--status-critical)';
+      } else if (partialCount > 0) {
+        elements.sysPulseBeacon.style.backgroundColor = 'var(--status-partial)';
+        elements.sysPulseBeacon.style.boxShadow = '0 0 10px var(--status-partial)';
+      } else {
+        elements.sysPulseBeacon.style.backgroundColor = 'var(--status-covered)';
+        elements.sysPulseBeacon.style.boxShadow = '0 0 10px var(--status-covered)';
+      }
+
+      // --- Severity Badge Update ---
+      updateSeverityBadge(criticalCount);
+    }
+
+    // ----------------------------------------------------
+    // SEVERITY BADGE
+    // ----------------------------------------------------
+    function updateSeverityBadge(criticalCount) {
+      const total = state.villages.length;
+      const pct = total > 0 ? (criticalCount / total) * 100 : 0;
+
+      let level;
+      if      (pct <= 20) level = 1;
+      else if (pct <= 40) level = 2;
+      else if (pct <= 60) level = 3;
+      else if (pct <= 80) level = 4;
+      else                level = 5;
+
+      elements.severityBadge.className = `severity-badge sev-${level}`;
+      elements.severityValue.textContent = `LEVEL ${level}`;
+    }
+
+    // ----------------------------------------------------
+    // SIT-REP MODAL
+    // ----------------------------------------------------
+    function buildSitRepData() {
+      let criticalCount = 0, partialCount = 0, coveredCount = 0;
+      state.villages.forEach(v => {
+        const s = getVillageStatus(v);
+        if (s === 'critical') criticalCount++;
+        else if (s === 'partial') partialCount++;
+        else coveredCount++;
+      });
+
+      let activeTeamsCount = 0;
+      for (const t in state.teams) {
+        if (state.teams[t].status === 'active') activeTeamsCount++;
+      }
+
+      const total = state.villages.length;
+      const coveragePct = Math.round(((partialCount * 0.5 + coveredCount) / total) * 100);
+
+      // Build recommendation: pick worst critical village(s) by urgency
+      const criticalVillages = state.villages
+        .filter(v => getVillageStatus(v) === 'critical')
+        .sort((a, b) => calculateUrgencyScore(b) - calculateUrgencyScore(a));
+
+      let recommendation = 'All sectors have partial or full coverage. Maintain current deployment posture.';
+      if (criticalVillages.length === 1) {
+        const cv = criticalVillages[0];
+        const missingRes = ['food','medicine','shelter'].filter(r => !cv[r]);
+        recommendation = `Prioritize ${missingRes.join(' & ')} supply to ${cv.name} immediately.`;
+      } else if (criticalVillages.length >= 2) {
+        const names = criticalVillages.slice(0, 2).map(v => v.name).join(' and ');
+        recommendation = `Prioritize food supply to ${names} immediately.`;
+      }
+
+      const now = new Date();
+      const ts = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}:${String(now.getSeconds()).padStart(2,'0')}`;
+
+      const pct = total > 0 ? (criticalCount / total) * 100 : 0;
+      let sevLevel;
+      if      (pct <= 20) sevLevel = 1;
+      else if (pct <= 40) sevLevel = 2;
+      else if (pct <= 60) sevLevel = 3;
+      else if (pct <= 80) sevLevel = 4;
+      else                sevLevel = 5;
+
+      return { ts, total, criticalCount, partialCount, coveredCount, activeTeamsCount, coveragePct, recommendation, sevLevel };
+    }
+
+    function openSitRep() {
+      const d = buildSitRepData();
+
+      // Timestamp row
+      document.getElementById('sitrep-timestamp-row').textContent =
+        `GENERATED: ${d.ts} LOCAL  |  SEVERITY: LEVEL ${d.sevLevel}  |  CLASSIFICATION: UNCLASSIFIED // RELIEF OPS`;
+
+      // Render rich HTML inside the text box
+      const box = document.getElementById('sitrep-text-box');
+      box.innerHTML = `<span class="sr-field-label">SITUATION REPORT</span> — <span class="sr-field-val">${d.ts}</span>
+
+<span class="sr-field-label">TOTAL VILLAGES   :</span> <span class="sr-field-val">${d.total}</span>
+<span class="sr-field-label">CRITICAL         :</span> <span class="sr-critical">${d.criticalCount}</span>
+<span class="sr-field-label">PARTIALLY HELPED :</span> <span class="sr-partial">${d.partialCount}</span>
+<span class="sr-field-label">FULLY COVERED    :</span> <span class="sr-covered">${d.coveredCount}</span>
+<span class="sr-field-label">ACTIVE TEAMS     :</span> <span class="sr-field-val">${d.activeTeamsCount}</span>
+<span class="sr-field-label">COVERAGE         :</span> <span class="sr-field-val">${d.coveragePct}%</span>
+<span class="sr-field-label">SEVERITY LEVEL   :</span> <span class="sr-field-val">LEVEL ${d.sevLevel}</span>
+
+<span class="sr-field-label">RECOMMENDATION   :</span> <span class="sr-recommend">${d.recommendation}</span>`;
+
+      document.getElementById('sitrep-copy-btn').textContent = '⧉ Copy Report';
+      document.getElementById('sitrep-copy-btn').classList.remove('copied');
+      document.getElementById('sitrep-overlay').classList.add('open');
+    }
+
+    function closeSitRep() {
+      document.getElementById('sitrep-overlay').classList.remove('open');
+    }
+
+    function handleOverlayClick(e) {
+      if (e.target === document.getElementById('sitrep-overlay')) closeSitRep();
+    }
+
+    function copySitRep() {
+      const d = buildSitRepData();
+      const plain =
+`SITUATION REPORT — ${d.ts} | Total Villages: ${d.total} | Critical: ${d.criticalCount} | Partially Helped: ${d.partialCount} | Fully Covered: ${d.coveredCount} | Active Teams: ${d.activeTeamsCount} | Coverage: ${d.coveragePct}% | Severity: Level ${d.sevLevel} | Recommendation: ${d.recommendation}`;
+
+      navigator.clipboard.writeText(plain).then(() => {
+        const btn = document.getElementById('sitrep-copy-btn');
+        btn.textContent = '✓ Copied!';
+        btn.classList.add('copied');
+        setTimeout(() => {
+          btn.textContent = '⧉ Copy Report';
+          btn.classList.remove('copied');
+        }, 2000);
+      }).catch(() => {
+        // Fallback for browsers that block clipboard without user gesture
+        const ta = document.createElement('textarea');
+        ta.value = plain;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        const btn = document.getElementById('sitrep-copy-btn');
+        btn.textContent = '✓ Copied!';
+        btn.classList.add('copied');
+        setTimeout(() => { btn.textContent = '⧉ Copy Report'; btn.classList.remove('copied'); }, 2000);
+      });
+    }
+
+    // 2. Renders Map Nodes & Table Rows
+    function renderVillages() {
+      // 2.a SVG Nodes Render
+      let svgHtml = '';
+      state.villages.forEach(v => {
+        const status = getVillageStatus(v);
+        const isSelected = v.id === state.selectedVillageId;
+        
+        svgHtml += `
+          <g class="village-node state-${status} ${isSelected ? 'selected' : ''}" 
+             transform="translate(${v.x}, ${v.y})" 
+             onclick="selectVillage('${v.id}')">
+            <!-- Pulsing outer alert ring for critical/partial -->
+            <circle cx="0" cy="0" r="14" class="node-pulse" />
+            <!-- Glowing aura -->
+            <circle cx="0" cy="0" r="12" class="node-outer-glow" />
+            <!-- Center core core -->
+            <circle cx="0" cy="0" r="6.5" class="node-core" />
+            <!-- Text label -->
+            <text x="0" y="24" class="node-label" text-anchor="middle">${v.name.toUpperCase()}</text>
+          </g>
+        `;
+      });
+      elements.mapVillagesGroup.innerHTML = svgHtml;
+
+      // 2.b Table Rows Render
+      let tableHtml = '';
+      // Clone and sort by name alphabetically or keep original for consistency
+      state.villages.forEach(v => {
+        const status = getVillageStatus(v);
+        const isSelected = v.id === state.selectedVillageId;
+        const score = calculateUrgencyScore(v);
+        const lastCheck = formatTimeElapsed(v.lastUpdated);
+        
+        tableHtml += `
+          <tr class="${isSelected ? 'selected' : ''}" onclick="selectVillage('${v.id}')">
+            <td>${v.id.toUpperCase()}</td>
+            <td style="font-weight: bold; color: var(--text-primary);">${v.name}</td>
+            <td>${v.population.toLocaleString()}</td>
+            <td class="center-label"><input type="checkbox" class="table-checkbox" ${v.food ? 'checked' : ''}></td>
+            <td class="center-label"><input type="checkbox" class="table-checkbox" ${v.medicine ? 'checked' : ''}></td>
+            <td class="center-label"><input type="checkbox" class="table-checkbox" ${v.shelter ? 'checked' : ''}></td>
+            <td>${lastCheck}</td>
+            <td><span class="leaderboard-score" style="font-size:0.75rem;">${score}</span></td>
+            <td>
+              <span class="urgency-badge ${status}">
+                ${status === 'critical' ? 'CRITICAL' : status === 'partial' ? 'PARTIAL' : 'COVERED'}
+              </span>
+            </td>
+          </tr>
+        `;
+      });
+      elements.tableVillagesBody.innerHTML = tableHtml;
+    }
+
+    // 3. Renders Selected Village Telemetry and details
+    function renderSelectedVillageTelemetry() {
+      const village = getVillageById(state.selectedVillageId);
+      if (!village) return;
+
+      const score = calculateUrgencyScore(village);
+      const status = getVillageStatus(village);
+      const lastCheck = formatTimeElapsed(village.lastUpdated);
+
+      elements.telemetryName.textContent = village.name.toUpperCase();
+      elements.telemetryCoords.textContent = `GRID: LAT ${village.lat.toFixed(2)}° N | LON ${village.lon.toFixed(2)}° E`;
+      elements.telemetryPopulation.textContent = village.population.toLocaleString();
+      elements.telemetryUrgency.textContent = score.toFixed(1);
+      elements.telemetryLastUpdated.textContent = lastCheck;
+
+      // Update badge
+      elements.telemetryBadge.className = `urgency-badge ${status}`;
+      elements.telemetryBadge.textContent = status === 'critical' ? 'CRITICAL PRIORITY' : status === 'partial' ? 'PARTIAL COVERAGE' : 'FULLY SECURED';
+
+      // Update checkboxes state
+      elements.chkFood.checked = village.food;
+      elements.chkMedicine.checked = village.medicine;
+      elements.chkShelter.checked = village.shelter;
+
+      // Update checklists colors
+      updatePillUI(elements.pillFood, elements.labelFood, village.food);
+      updatePillUI(elements.pillMedicine, elements.labelMedicine, village.medicine);
+      updatePillUI(elements.pillShelter, elements.labelShelter, village.shelter);
+    }
+
+    function updatePillUI(pillEl, labelEl, isSecured) {
+      if (isSecured) {
+        pillEl.classList.add('active');
+        labelEl.textContent = 'SECURED';
+      } else {
+        pillEl.classList.remove('active');
+        labelEl.textContent = 'MISSING';
+      }
+    }
+
+    // 4. Renders Urgency Leaderboard (Auto-Sorted)
+    function renderUrgencyLeaderboard() {
+      // Create a copy and sort by urgency score descending
+      const sorted = [...state.villages]
+        .map(v => ({ ...v, score: calculateUrgencyScore(v), status: getVillageStatus(v) }))
+        .sort((a, b) => b.score - a.score);
+
+      let listHtml = '';
+      sorted.forEach(v => {
+        const isSelected = v.id === state.selectedVillageId;
+        listHtml += `
+          <li class="leaderboard-item ${isSelected ? 'selected' : ''}" onclick="selectVillage('${v.id}')">
+            <div class="leaderboard-info">
+              <span class="status-dot ${v.status}"></span>
+              <span style="font-weight: 500;">${v.name}</span>
+            </div>
+            <div style="display:flex; align-items:center; gap: 10px;">
+              <span class="telemetry-label" style="font-size:0.6rem;">${v.status.toUpperCase()}</span>
+              <span class="leaderboard-score">${v.score.toFixed(1)}</span>
+            </div>
+          </li>
+        `;
+      });
+      elements.leaderboardList.innerHTML = listHtml;
+    }
+
+    // 5. Renders Dispatch dropdown options depending on team availability
+    function renderDispatchSelects() {
+      // Save the user's currently selected option before recreating dropdown options
+      const previouslySelected = elements.dispatchTeamSelect.value;
+
+      let teamOptions = '';
+      let availableCount = 0;
+      
+      for (const key in state.teams) {
+        const team = state.teams[key];
+        if (team.status === 'idle') {
+          teamOptions += `<option value="${team.id}">${team.name} (Idle)</option>`;
+          availableCount++;
+        } else {
+          teamOptions += `<option value="${team.id}" disabled>${team.name} (Busy - On Route)</option>`;
+        }
+      }
+
+      if (availableCount === 0) {
+        elements.dispatchTeamSelect.innerHTML = `<option value="">NO UNITS AVAILABLE</option>`;
+        elements.dispatchBtn.disabled = true;
+      } else {
+        elements.dispatchTeamSelect.innerHTML = teamOptions;
+        elements.dispatchBtn.disabled = false;
+
+        // Restore the selection if that team is still in the dropdown and not disabled (idle)
+        if (previouslySelected && [...elements.dispatchTeamSelect.options].some(opt => opt.value === previouslySelected && !opt.disabled)) {
+          elements.dispatchTeamSelect.value = previouslySelected;
+        }
+      }
+
+      // Check if selected village is already fully covered. Disable dispatch button if so
+      const village = getVillageById(state.selectedVillageId);
+      if (village && getVillageStatus(village) === 'covered') {
+        elements.dispatchBtn.disabled = true;
+        elements.dispatchBtn.textContent = 'SECTOR SECURED — NO DISPATCH NEEDED';
+      } else {
+        elements.dispatchBtn.textContent = 'Initiate Supply Dispatch';
+      }
+    }
+
+    // 6. Renders Team Status Board
+    function renderTeams() {
+      let teamsHtml = '';
+      
+      for (const key in state.teams) {
+        const team = state.teams[key];
+        const isActive = team.status === 'active';
+        
+        let desc = 'Awaiting orders at Operations Headquarters Base.';
+        let progressPercent = 0;
+        let etaText = 'ETA: N/A';
+
+        if (isActive) {
+          const destVillage = getVillageById(team.destination);
+          desc = `Delivering <strong style="color:var(--accent-orange);">${team.resource.toUpperCase()}</strong> to <strong>${destVillage.name}</strong>`;
+          progressPercent = Math.round(team.progress);
+          const remainingSeconds = Math.max(0, Math.ceil(team.travelTime * (1 - team.progress / 100)));
+          etaText = `ETA: ${remainingSeconds}s (${progressPercent}%)`;
+        }
+
+        teamsHtml += `
+          <div class="team-card ${isActive ? 'status-active' : 'status-idle'}">
+            <div class="team-header">
+              <span class="team-id-badge">UNIT: TM-${team.id} (${team.name.toUpperCase()})</span>
+              <div class="team-status-indicator">
+                <span class="team-pulse-dot"></span>
+                <span style="font-weight:bold; color: ${isActive ? 'var(--accent-orange)' : 'var(--status-covered)'}">${isActive ? 'ON MISSION' : 'STANDBY'}</span>
+              </div>
+            </div>
+            <div class="team-dest-text">${desc}</div>
+            <div style="display: flex; justify-content: space-between; font-size: 0.65rem; color: var(--text-muted); margin-bottom: 4px;">
+              <span>DISPATCH COGNIZANCE</span>
+              <span>${etaText}</span>
+            </div>
+            <div class="progress-bar-container">
+              <div class="progress-bar-fill" style="width: ${progressPercent}%;"></div>
+            </div>
+          </div>
+        `;
+      }
+      
+      elements.teamsPanelBody.innerHTML = teamsHtml;
+    }
+
+    // 7. Renders Logs Activity Panel
+    function renderLogs() {
+      let logsHtml = '';
+      
+      // Show latest logs at the bottom
+      state.logs.forEach(log => {
+        const hrs = String(log.timestamp.getHours()).padStart(2, '0');
+        const mins = String(log.timestamp.getMinutes()).padStart(2, '0');
+        const secs = String(log.timestamp.getSeconds()).padStart(2, '0');
+        const timeStr = `${hrs}:${mins}:${secs}`;
+        
+        let classType = '';
+        if (log.type === 'system') classType = 'log-system';
+        else if (log.type === 'warning') classType = 'log-warning';
+        else if (log.type === 'success') classType = 'log-success';
+        else if (log.type === 'danger') classType = 'log-danger';
+
+        logsHtml += `
+          <div class="log-item ${classType}">
+            <span class="log-time">[${timeStr}]</span>
+            <span class="log-content">${log.message}</span>
+          </div>
+        `;
+      });
+      
+      elements.activityLogBody.innerHTML = logsHtml;
+      // Scroll to bottom
+      elements.activityLogBody.scrollTop = elements.activityLogBody.scrollHeight;
+    }
+
+    // ----------------------------------------------------
+    // USER EVENT HANDLERS
+    // ----------------------------------------------------
+    
+    // Toggle resources via checklist checkboxes (Manual override)
+    function handleResourceManualToggle(resourceType) {
+      const village = getVillageById(state.selectedVillageId);
+      if (!village) return;
+
+      const checkbox = document.getElementById(`chk-${resourceType}`);
+      const previousState = village[resourceType];
+      village[resourceType] = checkbox.checked;
+      village.lastUpdated = new Date(); // Update check time
+
+      if (previousState !== village[resourceType]) {
+        const statusText = checkbox.checked ? 'Secured' : 'Missing';
+        addLogEntry(`Manual override: ${resourceType.toUpperCase()} marked as ${statusText} for ${village.name}.`, checkbox.checked ? 'success' : 'danger');
+      }
+
+      // Redraw UI components
+      updateDashboardData();
+    }
+
+    // Form Submission: Dispatch a Team
+    function handleDispatchSubmit(event) {
+      event.preventDefault();
+      
+      const resource = elements.dispatchResourceSelect.value;
+      const teamId = elements.dispatchTeamSelect.value;
+      const villageId = state.selectedVillageId;
+
+      if (!teamId || !villageId) return;
+
+      const team = state.teams[teamId];
+      const village = getVillageById(villageId);
+
+      // Verify that team is idle and resource is not already met
+      if (team.status !== 'idle') {
+        alert("Selected relief unit is currently active on another vector.");
+        return;
+      }
+
+      if (village[resource]) {
+        alert(`${village.name} already has a secured supply of ${resource.toUpperCase()}.`);
+        return;
+      }
+
+      // Calculate path distance for dispatch time
+      const dx = village.x - HQ_COORDS.x;
+      const dy = village.y - HQ_COORDS.y;
+      const distance = Math.sqrt(dx * dx + dy * dy);
+      
+      // Speed factor: 18 units per second travel time
+      const travelSeconds = Math.max(5, Math.round(distance / 18)); 
+
+      // Update Team State
+      team.status = 'active';
+      team.destination = villageId;
+      team.resource = resource;
+      team.progress = 0;
+      team.travelTime = travelSeconds;
+
+      // Update Village State (flagged as assigned to avoid multiple teams sent to same node)
+      village.assignedTeam = teamId;
+
+      // Log dispatch
+      addLogEntry(`Team ${team.name} dispatched to ${village.name} carrying ${resource.toUpperCase()} (ETA: ${travelSeconds}s).`, 'warning');
+
+      // Update UI dropdowns/telemetry/teams immediately
+      updateDashboardData();
+    }
+
+    // ----------------------------------------------------
+    // LIVE SIMULATION & TIMERS
+    // ----------------------------------------------------
+    
+    function updateClocks() {
+      const now = new Date();
+      
+      // Local Time
+      const locHrs = String(now.getHours()).padStart(2, '0');
+      const locMins = String(now.getMinutes()).padStart(2, '0');
+      const locSecs = String(now.getSeconds()).padStart(2, '0');
+      elements.localClock.textContent = `${locHrs}:${locMins}:${locSecs}`;
+
+      // UTC Time
+      const utcHrs = String(now.getUTCHours()).padStart(2, '0');
+      const utcMins = String(now.getUTCMinutes()).padStart(2, '0');
+      const utcSecs = String(now.getUTCSeconds()).padStart(2, '0');
+      elements.utcClock.textContent = `${utcHrs}:${utcMins}:${utcSecs} UTC`;
+    }
+
+    // Consolidate updates for cleaner rendering flow
+    function updateDashboardData() {
+      renderSummaryStats();
+      renderVillages();
+      renderSelectedVillageTelemetry();
+      renderUrgencyLeaderboard();
+      renderTeams();
+      renderDispatchSelects();
+    }
+
+    // Main 1Hz simulation loop
+    function runSimulationTick() {
+      updateClocks();
+      
+      let stateChanged = false;
+
+      // Loop through all teams to tick progress
+      for (const key in state.teams) {
+        const team = state.teams[key];
+        const marker = elements.teamMarkers[key];
+        
+        if (team.status === 'active') {
+          // Increment progress per second
+          const progressStep = 100 / team.travelTime;
+          team.progress = Math.min(100, team.progress + progressStep);
+          stateChanged = true;
+
+          // Calculate visual SVG path movement
+          const destVillage = getVillageById(team.destination);
+          if (destVillage) {
+            const currentProgressRatio = team.progress / 100;
+            const currentX = HQ_COORDS.x + (destVillage.x - HQ_COORDS.x) * currentProgressRatio;
+            const currentY = HQ_COORDS.y + (destVillage.y - HQ_COORDS.y) * currentProgressRatio;
+            
+            // Show and move SVG marker
+            marker.style.display = 'block';
+            marker.style.transform = `translate(${currentX}px, ${currentY}px)`;
+          }
+
+          // Mission Completion Check
+          if (team.progress >= 100) {
+            const village = getVillageById(team.destination);
+            
+            // Deliver resource
+            village[team.resource] = true;
+            village.lastUpdated = new Date();
+            village.assignedTeam = null;
+
+            addLogEntry(`Team ${team.name} successfully delivered ${team.resource.toUpperCase()} to ${village.name}.`, 'success');
+
+            // Reset Team
+            team.status = 'idle';
+            team.destination = null;
+            team.resource = null;
+            team.progress = 0;
+            team.travelTime = 0;
+
+            // Hide and reset SVG marker
+            marker.style.display = 'none';
+            marker.style.transform = `translate(${HQ_COORDS.x}px, ${HQ_COORDS.y}px)`;
+          }
+        } else {
+          // Hide idle markers
+          marker.style.display = 'none';
+        }
+      }
+
+      // Periodically update the urgency scores & last updated text every tick
+      updateDashboardData();
+    }
+
+    // ----------------------------------------------------
+    // INITIALIZATION
+    // ----------------------------------------------------
+    function init() {
+      // Render initial setup
+      setViewMode('map');
+      selectVillage('kolar');
+      updateDashboardData();
+      renderLogs();
+      
+      // Start clock and simulation tickers
+      updateClocks();
+      setInterval(runSimulationTick, 1000);
+    }
+
+    window.onload = init;
+  </script>
+</body>
+</html>
